@@ -72,8 +72,11 @@ def main() -> None:
                 imgs = [Image.open(args.data / "images" / split / n).convert("RGB") for n in chunk]
                 for n, d in zip(chunk, predict_fn(imgs)):
                     dets[n] = d
-                if (i // args.batch) % 50 == 0:
-                    print(f"{tag} {split}: {i + len(chunk)}/{len(names)}", flush=True)
+                done = i + len(chunk)
+                if (i // args.batch) % 10 == 0 or done == len(names):
+                    rate = done / (time.perf_counter() - t0)
+                    eta = (len(names) - done) / rate
+                    print(f"{tag} {split}: {done}/{len(names)} {rate:.1f} img/s eta {eta / 60:.1f} min", flush=True)
             dt = time.perf_counter() - t0
             save_detections(args.out / tag / f"{split}.json", dets, {**meta, "split": split, "seconds": dt})
             print(f"{tag} {split}: {len(names)} images in {dt:.1f}s -> {args.out / tag / f'{split}.json'}")
