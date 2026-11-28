@@ -1,0 +1,31 @@
+[project]
+name = "obstacledistill"
+version = "0.1.0"
+description = "Pseudo-label knowledge transfer from Grounding DINO to YOLO11n for nighttime driving detection"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "torch",
+    "torchvision",
+    "ultralytics",
+    "transformers",
+    "pillow",
+    "numpy",
+    "matplotlib",
+    "pandas",
+    "torchmetrics>=1.9.0",
+    "pycocotools>=2.0.11",
+    "pyyaml>=6.0.4",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/obstacledistill"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

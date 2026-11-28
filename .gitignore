@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+data/
+runs/
+*.pt
+*.pth
+*.onnx
+*.engine
+.DS_Store
+preds/
