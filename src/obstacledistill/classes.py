@@ -1,6 +1,6 @@
 CLASSES = ["car", "pedestrian", "cyclist"]
 
-BDD_TO_CLASS = {"car": 0, "pedestrian": 1, "rider": 2}
+BDD_TO_CLASS = {"car": 0, "pedestrian": 1, "person": 1, "rider": 2}
 
 NAME_TO_CLASS = {"car": 0, "pedestrian": 1, "person": 1, "cyclist": 2}
 

@@ -130,3 +130,41 @@ def test_pool_too_small_errors(fake, tmp_path):
             "--out", str(tmp_path / "bad"), *sizes)
     assert r.returncode != 0
     assert "pool val_night has" in r.stderr
+
+
+def test_per_image_label_format(tmp_path):
+    import io
+    import json
+    import subprocess
+    import sys
+    import zipfile
+    from pathlib import Path
+
+    from PIL import Image
+
+    repo = Path(__file__).resolve().parents[1]
+    buf = io.BytesIO()
+    Image.new("RGB", (1280, 720)).save(buf, format="JPEG")
+    img_zip, lab_zip = tmp_path / "images.zip", tmp_path / "labels.zip"
+    with zipfile.ZipFile(img_zip, "w") as zi, zipfile.ZipFile(lab_zip, "w") as zl:
+        for split in ["train", "val"]:
+            for i, tod in enumerate(["daytime", "night"] * 3):
+                name = f"{split}{i}"
+                zi.writestr(f"bdd100k/images/100k/{split}/{name}.jpg", buf.getvalue())
+                objs = [
+                    {"category": "person", "box2d": {"x1": 10, "y1": 10, "x2": 50, "y2": 90}},
+                    {"category": "rider", "box2d": {"x1": 100, "y1": 10, "x2": 150, "y2": 90}},
+                    {"category": "car", "box2d": {"x1": 200, "y1": 200, "x2": 400, "y2": 300}},
+                    {"category": "lane/road curb", "poly2d": []},
+                ]
+                zl.writestr(f"100k/{split}/{name}.json", json.dumps(
+                    {"name": name, "attributes": {"timeofday": tod}, "frames": [{"objects": objs}]}))
+    out = tmp_path / "out"
+    r = subprocess.run([sys.executable, str(repo / "scripts/prepare_bdd.py"), "--images", str(img_zip),
+                        "--labels", str(lab_zip), "--out", str(out), "--day-train", "1", "--day-extra", "1",
+                        "--day-val", "1", "--night-train", "1", "--night-val", "1", "--day-test", "1",
+                        "--night-test", "1"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    m = json.loads((out / "manifest.json").read_text())
+    labels = next(iter(m["splits"]["night_test"].values()))
+    assert sorted(l[0] for l in labels) == [0, 1, 2]

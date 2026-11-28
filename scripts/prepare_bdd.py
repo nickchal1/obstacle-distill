@@ -49,6 +49,22 @@ def parse_labels(entry: dict) -> list[list[float]]:
     return out
 
 
+def load_entries(src: Source, split: str) -> list[dict]:
+    hits = [n for n in src.names if n.endswith(f"det_{split}.json")]
+    if len(hits) == 1:
+        return json.loads(src.read(hits[0]))
+    per_image = [n for n in src.names if n.endswith(".json") and n.split("/")[-2:-1] == [split]]
+    if not per_image:
+        raise FileNotFoundError(f"no det_{split}.json or per-image {split}/*.json labels in {src.path}")
+    entries = []
+    for n in per_image:
+        d = json.loads(src.read(n))
+        name = d["name"] if d["name"].endswith(".jpg") else d["name"] + ".jpg"
+        frames = d.get("frames") or [{}]
+        entries.append({"name": name, "attributes": d.get("attributes", {}), "labels": frames[0].get("objects")})
+    return entries
+
+
 def by_time(entries: list[dict], images: dict[str, str], time: str) -> list[dict]:
     return [e for e in entries if e.get("attributes", {}).get("timeofday") == time and e["name"] in images]
 
@@ -69,8 +85,8 @@ def main() -> None:
     args = ap.parse_args()
 
     img_src, lab_src = Source(args.images), Source(args.labels)
-    train_entries = json.loads(lab_src.read(lab_src.find("det_train.json")))
-    val_entries = json.loads(lab_src.read(lab_src.find("det_val.json")))
+    train_entries = load_entries(lab_src, "train")
+    val_entries = load_entries(lab_src, "val")
     train_imgs, val_imgs = img_src.image_index("train"), img_src.image_index("val")
     print(f"official train: {len(train_entries)} labels, {len(train_imgs)} images")
     print(f"official val:   {len(val_entries)} labels, {len(val_imgs)} images")
